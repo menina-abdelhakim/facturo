@@ -29,6 +29,10 @@ public class SecurityConfig {
 	SecurityFilterChain filterChain(HttpSecurity http, JwtAuthenticationConverter converter)
 			throws Exception {
 		return http
+				// Sans argument, Spring Security prend le bean nommé exactement
+				// "corsConfigurationSource". L'injecter par type serait ambigu :
+				// HandlerMappingIntrospector implémente la même interface.
+				.cors(org.springframework.security.config.Customizer.withDefaults())
 				// Aucun cookie de session : un jeton porté par l'en-tête Authorization
 				// n'est pas envoyé automatiquement par le navigateur, il n'y a donc pas
 				// de CSRF à protéger.

@@ -5,17 +5,40 @@ lesquelles sont payées.
 
 Spring Boot 3.5 · PostgreSQL · Flyway · Angular
 
-> **État :** fondations en place — schéma, migrations et calcul de TVA testé.
-> L'API REST et le front Angular sont en cours.
+> **État :** API et interface fonctionnelles de bout en bout.
+> Restent l'export PDF, la CI et la mise en ligne.
+
+![Liste des factures](docs/factures.png)
+
+<details>
+<summary>Autres écrans</summary>
+
+**Détail d'une facture**
+
+![Détail](docs/detail-facture.png)
+
+**Création d'une facture**
+
+![Création](docs/nouvelle-facture.png)
+
+**Connexion**
+
+![Connexion](docs/connexion.png)
+
+</details>
 
 ## Démarrage
 
-Prérequis : JDK 17, Maven (le wrapper `./mvnw` suffit), Docker.
+Prérequis : JDK 17, Node 22, Docker. Le wrapper `./mvnw` dispense d'installer Maven.
 
 ```bash
-docker compose up -d          # PostgreSQL sur le port 5434
-cd api && ./mvnw spring-boot:run
+docker compose up -d                 # PostgreSQL sur le port 5434
+cd api && ./mvnw spring-boot:run     # API sur :8080
+cd web && npm install && npm start   # interface sur :4200
 ```
+
+L'interface appelle l'API via le proxy du serveur Angular : même origine en
+développement, donc aucun préflight CORS.
 
 L'API écoute sur http://localhost:8080. Flyway applique les migrations au démarrage.
 
@@ -108,6 +131,28 @@ docker.host=unix:///home/VOTRE_UTILISATEUR/.docker/desktop/docker.sock
 
 Ce fichier reste hors du dépôt : il décrit une machine, pas le projet.
 
+## Interface
+
+Angular 20, composants standalone, signals et nouvelle syntaxe de contrôle
+(`@if` / `@for`). Aucune bibliothèque de composants : les styles reposent sur des
+jetons de design en `oklch`, comme côté serveur les montants reposent sur des
+entiers — une seule source de vérité, déclarée une fois.
+
+**Le jeton JWT est ajouté par un intercepteur HTTP**, et un `401` déconnecte
+l'utilisateur. Un `403` ne le déconnecte pas : le jeton est valable, c'est le rôle
+qui ne suffit pas, et déconnecter serait déroutant.
+
+**Les transitions de statut proposées viennent de la même table que celle du
+serveur.** L'interface ne montre donc que des actions qui seront acceptées.
+
+**Les totaux sont recalculés pendant la saisie**, avec la règle du serveur
+(arrondi une fois par taux). C'est un aperçu : le montant enregistré fait foi. Le
+test de bout en bout vérifie que les deux coïncident.
+
+**Les montants circulent en centimes entiers jusqu'à l'affichage.** Les convertir
+en nombre à virgule dès la réception rouvrirait la porte aux erreurs d'arrondi que
+le stockage en centimes existe pour éviter.
+
 ## Modèle de données
 
 ```
@@ -121,5 +166,5 @@ app_user                invoice_sequence   (compteur annuel)
 - [x] Authentification JWT, rôles ADMIN / USER
 - [ ] Cycle de vie : brouillon → envoyée → payée, détection des retards
 - [ ] Export PDF
-- [ ] Front Angular
+- [x] Front Angular
 - [ ] CI GitHub Actions
