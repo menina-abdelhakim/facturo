@@ -57,6 +57,30 @@ accepterait du code que PostgreSQL refuse.
 cd api && ./mvnw test
 ```
 
+28 tests : 12 unitaires sur le calcul de TVA, 16 d'intégration sur un PostgreSQL
+réel lancé par Testcontainers.
+
+### Si les tests d'intégration ne trouvent pas Docker
+
+Deux causes fréquentes, indépendantes l'une de l'autre :
+
+**Version d'API.** docker-java, embarqué dans Testcontainers, négocie encore l'API
+Docker 1.32 par défaut, alors que Docker Engine 25+ annonce un minimum de 1.40 et
+répond `400` à tout ce qui est plus ancien. Le message affiché — « Could not find a
+valid Docker environment » — désigne à tort le socket. Le `pom.xml` fixe donc
+`api.version=1.43` pour la JVM de test.
+
+**Chemin du socket.** Sous Linux, Docker Desktop expose son socket dans
+`~/.docker/desktop/docker.sock`, tandis que `/var/run/docker.sock` appartient au
+groupe `docker`. Si votre utilisateur n'est pas dans ce groupe, créez
+`~/.testcontainers.properties` :
+
+```
+docker.host=unix:///home/VOTRE_UTILISATEUR/.docker/desktop/docker.sock
+```
+
+Ce fichier reste hors du dépôt : il décrit une machine, pas le projet.
+
 ## Modèle de données
 
 ```
@@ -66,7 +90,7 @@ app_user                invoice_sequence   (compteur annuel)
 
 ## Reste à faire
 
-- [ ] API REST : clients, factures, lignes
+- [x] API REST : clients, factures, lignes
 - [ ] Authentification JWT, rôles ADMIN / USER
 - [ ] Cycle de vie : brouillon → envoyée → payée, détection des retards
 - [ ] Export PDF

@@ -97,6 +97,22 @@
 	<build>
 		<plugins>
 			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<configuration>
+					<systemPropertyVariables>
+						<!--
+						  docker-java, embedded in Testcontainers, still negotiates Docker
+						  API 1.32 by default. Docker Engine 25+ declares a minimum of 1.40
+						  and answers 400 to anything older, so every container start fails
+						  with a misleading "Could not find a valid Docker environment".
+						  1.43 is supported by Engine 24 and above, including CI runners.
+						-->
+						<api.version>1.43</api.version>
+					</systemPropertyVariables>
+				</configuration>
+			</plugin>
+			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
 				<configuration>
