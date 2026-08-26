@@ -1,0 +1,22 @@
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: facturo-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: facturo
+      POSTGRES_PASSWORD: facturo
+      POSTGRES_DB: facturo
+    ports:
+      # 5432 is the host's own Postgres and 5433 belongs to the tickets project.
+      - "5434:5432"
+    volumes:
+      - facturo-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U facturo -d facturo"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  facturo-pgdata:
