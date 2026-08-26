@@ -3,7 +3,9 @@
 Gérer ses clients, émettre des factures avec calcul automatique de la TVA, et suivre
 lesquelles sont payées.
 
-Spring Boot 3.5 · PostgreSQL · Flyway · Angular
+Spring Boot 3.5 · PostgreSQL · Flyway · Angular 20
+
+![CI](https://github.com/menina-abdelhakim/facturo/actions/workflows/ci.yml/badge.svg)
 
 > **État :** API, interface et export PDF fonctionnels de bout en bout.
 > Restent la CI et la mise en ligne.
@@ -104,8 +106,22 @@ accepterait du code que PostgreSQL refuse.
 ## Tests
 
 ```bash
-cd api && ./mvnw test
+cd api && ./mvnw test        # 39 tests
+cd web && npm run build      # vérifie que le front compile
 ```
+
+### Intégration continue
+
+Trois jobs à chaque push : les tests de l'API, le build du front, et la construction
+de l'image Docker. Les deux premiers tournent en parallèle ; l'image n'est construite
+que si les tests passent, puisqu'il serait inutile d'empaqueter du code cassé.
+
+L'image n'est pas publiée : l'étape sert à détecter qu'un `Dockerfile` cassé rendrait
+le déploiement impossible — un défaut qu'on découvrirait sinon au moment de mettre en
+ligne.
+
+Aucun service PostgreSQL n'est déclaré dans le workflow : Testcontainers démarre le
+sien et le détruit avec le test.
 
 39 tests : 12 unitaires sur le calcul de TVA, 27 d'intégration sur un PostgreSQL réel
 lancé par Testcontainers. Les tests d'intégration s'authentifient avec un vrai jeton
@@ -189,4 +205,4 @@ app_user                invoice_sequence   (compteur annuel)
 - [ ] Cycle de vie : brouillon → envoyée → payée, détection des retards
 - [x] Export PDF
 - [x] Front Angular
-- [ ] CI GitHub Actions
+- [x] CI GitHub Actions
