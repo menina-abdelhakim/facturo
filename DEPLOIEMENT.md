@@ -37,7 +37,11 @@ Variables d'environnement :
 | `DATABASE_USER` | utilisateur Neon |
 | `DATABASE_PASSWORD` | mot de passe Neon |
 | `JWT_SECRET` | `openssl rand -base64 33` — un secret neuf |
-| `SERVER_PORT` | `8080`, ou `$PORT` si la plateforme l'impose |
+
+**Ne définissez pas `SERVER_PORT`.** L'application lit `PORT`, que Railway, Render et
+Fly imposent d'eux-mêmes. Par liaison relâchée, Spring traite `SERVER_PORT` comme la
+propriété `server.port` : la définir figerait le port et l'hébergeur ne verrait jamais
+l'application répondre.
 
 Notez l'URL publique obtenue, par exemple `https://facturo-api.up.railway.app`.
 

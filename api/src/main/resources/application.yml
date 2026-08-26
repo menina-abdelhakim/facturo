@@ -24,7 +24,10 @@ spring:
     locations: classpath:db/migration
 
 server:
-  port: ${SERVER_PORT:8080}
+  # Railway, Render et Fly imposent le port par la variable PORT et n'attendent
+  # l'application que là. SERVER_PORT reste accepté pour un lancement manuel,
+  # et 8080 sert de dernier recours en local.
+  port: ${PORT:${SERVER_PORT:8080}}
   error:
     include-message: always
 

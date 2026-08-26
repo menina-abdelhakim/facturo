@@ -26,8 +26,10 @@ COPY --from=build --chown=facturo:facturo /build/target/*.jar app.jar
 
 EXPOSE 8080
 
-# La plupart des hébergeurs imposent le port via $PORT.
-ENV SERVER_PORT=8080
+# Surtout ne pas définir SERVER_PORT ici : par liaison relâchée, Spring traite
+# cette variable comme la propriété server.port elle-même. Elle écraserait la
+# valeur de application.yml et figerait le port, quel que soit le $PORT imposé
+# par l'hébergeur. Le défaut 8080 vient du fichier de configuration.
 ENV JAVA_OPTS="-XX:MaxRAMPercentage=75"
 
 ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar app.jar"]
