@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "comment": "Remplacez l'hôte par l'URL publique de votre API avant de déployer.",
+      "source": "/api/:path*",
+      "destination": "https://REMPLACEZ-PAR-VOTRE-API.up.railway.app/api/:path*"
+    }
+  ]
+}
