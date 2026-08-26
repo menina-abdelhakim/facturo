@@ -19,6 +19,21 @@ cd api && ./mvnw spring-boot:run
 
 L'API écoute sur http://localhost:8080. Flyway applique les migrations au démarrage.
 
+### Comptes de démonstration
+
+| Email | Rôle | Mot de passe |
+|---|---|---|
+| `admin@facturo.dev` | ADMIN | `demo1234` |
+| `user@facturo.dev` | USER | `demo1234` |
+
+```bash
+TOKEN=$(curl -s -X POST http://localhost:8080/api/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"admin@facturo.dev","password":"demo1234"}' | jq -r .token)
+
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/clients
+```
+
 ## Choix techniques
 
 **Les montants sont des entiers, en centimes.** `0.1 + 0.2` ne vaut pas `0.3` en
@@ -47,6 +62,16 @@ numérotation des factures doit être séquentielle et sans trou.
 démarrer si les entités et les tables ont divergé, au lieu d'altérer silencieusement
 les tables comme le ferait `update`.
 
+**L'authentification passe par le resource server de Spring Security**, pas par un
+filtre JWT écrit à la main. Le décodage du jeton, la vérification de signature,
+l'expiration et la tolérance d'horloge sont alors gérés par le framework — quatre
+choses à ne pas rater soi-même. Les jetons sont signés en HS256 avec une clé
+symétrique, et les rôles voyagent dans une revendication `roles` sans le préfixe
+`ROLE_`, qui est une convention interne à Spring et n'a pas à fuir dans le contrat.
+
+**Un mot de passe faux et un compte inexistant renvoient la même réponse.** Les
+distinguer permettrait d'énumérer les adresses enregistrées.
+
 **Les tests d'intégration utilisent Testcontainers**, donc un vrai PostgreSQL de la
 même version majeure que la production — pas une base en mémoire dont le dialecte SQL
 accepterait du code que PostgreSQL refuse.
@@ -57,8 +82,10 @@ accepterait du code que PostgreSQL refuse.
 cd api && ./mvnw test
 ```
 
-28 tests : 12 unitaires sur le calcul de TVA, 16 d'intégration sur un PostgreSQL
-réel lancé par Testcontainers.
+36 tests : 12 unitaires sur le calcul de TVA, 24 d'intégration sur un PostgreSQL réel
+lancé par Testcontainers. Les tests d'intégration s'authentifient avec un vrai jeton
+obtenu via `/api/auth/login` : toute la chaîne est exercée, pas seulement les
+contrôleurs.
 
 ### Si les tests d'intégration ne trouvent pas Docker
 
@@ -91,7 +118,7 @@ app_user                invoice_sequence   (compteur annuel)
 ## Reste à faire
 
 - [x] API REST : clients, factures, lignes
-- [ ] Authentification JWT, rôles ADMIN / USER
+- [x] Authentification JWT, rôles ADMIN / USER
 - [ ] Cycle de vie : brouillon → envoyée → payée, détection des retards
 - [ ] Export PDF
 - [ ] Front Angular
