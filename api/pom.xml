@@ -25,6 +25,31 @@
 		<java.version>17</java.version>
 	</properties>
 
+	<dependencyManagement>
+		<dependencies>
+			<!--
+			  openhtmltopdf 1.0.10 fige PDFBox 2.0.24, publiée en 2021. La ligne
+			  2.0.x reste compatible binairement ; on remonte au dernier correctif
+			  plutôt que de traîner quatre ans de failles corrigées.
+			-->
+			<dependency>
+				<groupId>org.apache.pdfbox</groupId>
+				<artifactId>pdfbox</artifactId>
+				<version>2.0.36</version>
+			</dependency>
+			<dependency>
+				<groupId>org.apache.pdfbox</groupId>
+				<artifactId>fontbox</artifactId>
+				<version>2.0.36</version>
+			</dependency>
+			<dependency>
+				<groupId>org.apache.pdfbox</groupId>
+				<artifactId>xmpbox</artifactId>
+				<version>2.0.36</version>
+			</dependency>
+		</dependencies>
+	</dependencyManagement>
+
 	<dependencies>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -60,6 +85,22 @@
 		<dependency>
 			<groupId>org.flywaydb</groupId>
 			<artifactId>flyway-database-postgresql</artifactId>
+		</dependency>
+
+		<!--
+		  La facture PDF est un gabarit Thymeleaf rendu en PDF : la mise en page
+		  reste du HTML relisible, au lieu d'instructions de dessin en Java.
+		  openhtmltopdf est en LGPL — contrairement à iText 7, en AGPL, qui
+		  imposerait d'ouvrir tout projet qui l'embarque.
+		-->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-thymeleaf</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>com.openhtmltopdf</groupId>
+			<artifactId>openhtmltopdf-pdfbox</artifactId>
+			<version>1.0.10</version>
 		</dependency>
 
 		<dependency>

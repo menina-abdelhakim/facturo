@@ -5,8 +5,10 @@ lesquelles sont payées.
 
 Spring Boot 3.5 · PostgreSQL · Flyway · Angular
 
-> **État :** API et interface fonctionnelles de bout en bout.
-> Restent l'export PDF, la CI et la mise en ligne.
+> **État :** API, interface et export PDF fonctionnels de bout en bout.
+> Restent la CI et la mise en ligne.
+>
+> [Exemple de facture générée](docs/exemple-facture.pdf)
 
 ![Liste des factures](docs/factures.png)
 
@@ -105,7 +107,7 @@ accepterait du code que PostgreSQL refuse.
 cd api && ./mvnw test
 ```
 
-36 tests : 12 unitaires sur le calcul de TVA, 24 d'intégration sur un PostgreSQL réel
+39 tests : 12 unitaires sur le calcul de TVA, 27 d'intégration sur un PostgreSQL réel
 lancé par Testcontainers. Les tests d'intégration s'authentifient avec un vrai jeton
 obtenu via `/api/auth/login` : toute la chaîne est exercée, pas seulement les
 contrôleurs.
@@ -153,6 +155,26 @@ test de bout en bout vérifie que les deux coïncident.
 en nombre à virgule dès la réception rouvrirait la porte aux erreurs d'arrondi que
 le stockage en centimes existe pour éviter.
 
+## Export PDF
+
+La facture est un gabarit Thymeleaf rendu en PDF par **openhtmltopdf** : la mise en
+page reste du HTML relisible, au lieu d'instructions de dessin en Java. Le choix de
+bibliothèque n'est pas neutre — iText 7, souvent cité, est sous licence **AGPL**, qui
+impose d'ouvrir tout projet qui l'embarque. openhtmltopdf est en LGPL.
+
+Le document porte les mentions obligatoires d'une facture française : pénalités de
+retard et indemnité forfaitaire de recouvrement de 40 € (art. L441-10 du code de
+commerce). Un brouillon s'affiche avec un bandeau indiquant qu'il n'a pas valeur de
+facture.
+
+**Le test vérifie le contenu du PDF en extrayant son texte**, pas en comparant des
+octets : un fichier PDF contient un horodatage et un identifiant aléatoires, donc deux
+générations du même document ne sont jamais identiques bit à bit.
+
+**Le téléchargement passe par un blob, pas par un lien direct.** L'endpoint exige
+l'en-tête `Authorization`, qu'un `<a href>` n'emporterait pas — le navigateur
+n'afficherait qu'un 401.
+
 ## Modèle de données
 
 ```
@@ -165,6 +187,6 @@ app_user                invoice_sequence   (compteur annuel)
 - [x] API REST : clients, factures, lignes
 - [x] Authentification JWT, rôles ADMIN / USER
 - [ ] Cycle de vie : brouillon → envoyée → payée, détection des retards
-- [ ] Export PDF
+- [x] Export PDF
 - [x] Front Angular
 - [ ] CI GitHub Actions

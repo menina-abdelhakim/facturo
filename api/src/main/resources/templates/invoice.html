@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title th:text="'Facture ' + ${number}">Facture</title>
+  <style>
+    @page { size: A4; margin: 18mm 16mm; }
+    body { font-family: Helvetica, sans-serif; font-size: 10pt; color: #1f2933; }
+    h1 { font-size: 20pt; margin: 0 0 2mm; }
+    .muted { color: #6b7683; }
+    .header { width: 100%; margin-bottom: 10mm; }
+    .header td { vertical-align: top; }
+    .right { text-align: right; }
+    .draft {
+      display: inline-block; padding: 1mm 2mm; margin-bottom: 4mm;
+      border: 1pt solid #b45309; color: #b45309; font-size: 9pt;
+    }
+    .party { margin-bottom: 8mm; }
+    .party-title { font-size: 8pt; text-transform: uppercase; letter-spacing: 0.5pt; color: #6b7683; margin-bottom: 1.5mm; }
+    table.lines { width: 100%; border-collapse: collapse; margin-bottom: 6mm; }
+    table.lines th {
+      text-align: left; font-size: 8pt; text-transform: uppercase; letter-spacing: 0.5pt;
+      color: #6b7683; border-bottom: 0.6pt solid #cbd2d9; padding: 2mm 1mm;
+    }
+    table.lines td { padding: 2.2mm 1mm; border-bottom: 0.4pt solid #e4e7eb; }
+    .num { text-align: right; }
+    table.totals { width: 70mm; margin-left: auto; border-collapse: collapse; }
+    table.totals td { padding: 1.4mm 1mm; }
+    table.totals tr.grand td { border-top: 0.8pt solid #1f2933; font-weight: bold; font-size: 11pt; padding-top: 2mm; }
+    .legal { margin-top: 12mm; font-size: 8pt; color: #6b7683; line-height: 1.5; }
+  </style>
+</head>
+<body>
+
+<div th:if="${draft}" class="draft">BROUILLON — ce document n'a pas valeur de facture</div>
+
+<table class="header">
+  <tr>
+    <td>
+      <h1>Facture</h1>
+      <div class="muted" th:text="${number}">FA-2026-0001</div>
+    </td>
+    <td class="right">
+      <div><strong>Date d'émission</strong> <span th:text="${issueDate}">01/01/2026</span></div>
+      <div><strong>Échéance</strong> <span th:text="${dueDate}">31/01/2026</span></div>
+    </td>
+  </tr>
+</table>
+
+<div class="party">
+  <div class="party-title">Facturé à</div>
+  <div><strong th:text="${client.name}">Client</strong></div>
+  <div th:if="${client.addressLine}" th:text="${client.addressLine}"></div>
+  <div th:if="${client.postalCode} or ${client.city}">
+    <span th:text="${client.postalCode}"></span> <span th:text="${client.city}"></span>
+  </div>
+  <div th:if="${client.siret}" class="muted">SIRET <span th:text="${client.siret}"></span></div>
+  <div th:if="${client.email}" class="muted" th:text="${client.email}"></div>
+</div>
+
+<table class="lines">
+  <thead>
+    <tr>
+      <th>Description</th>
+      <th class="num">Qté</th>
+      <th class="num">P.U. HT</th>
+      <th class="num">TVA</th>
+      <th class="num">Total HT</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr th:each="line : ${lines}">
+      <td th:text="${line.description}">Prestation</td>
+      <td class="num" th:text="${line.quantity}">1</td>
+      <td class="num" th:text="${line.unitPrice}">0,00 €</td>
+      <td class="num" th:text="${line.vatRate}">20 %</td>
+      <td class="num" th:text="${line.amount}">0,00 €</td>
+    </tr>
+  </tbody>
+</table>
+
+<table class="totals">
+  <tr>
+    <td>Total HT</td>
+    <td class="num" th:text="${totalExclVat}">0,00 €</td>
+  </tr>
+  <tr th:each="vat : ${vatLines}">
+    <td class="muted">TVA <span th:text="${vat.rate}"></span> sur <span th:text="${vat.base}"></span></td>
+    <td class="num muted" th:text="${vat.amount}">0,00 €</td>
+  </tr>
+  <tr>
+    <td>Total TVA</td>
+    <td class="num" th:text="${totalVat}">0,00 €</td>
+  </tr>
+  <tr class="grand">
+    <td>Total TTC</td>
+    <td class="num" th:text="${totalInclVat}">0,00 €</td>
+  </tr>
+</table>
+
+<div class="legal">
+  <p>Paiement à réception, au plus tard le <span th:text="${dueDate}"></span>.</p>
+  <p>En cas de retard de paiement, pénalités au taux d'intérêt légal majoré,
+     et indemnité forfaitaire pour frais de recouvrement de 40 € (art. L441-10 du code de commerce).</p>
+</div>
+
+</body>
+</html>

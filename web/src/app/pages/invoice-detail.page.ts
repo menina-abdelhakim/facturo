@@ -77,6 +77,11 @@ import { STATUS_LABELS, STATUS_TRANSITIONS, type Invoice, type InvoiceStatus } f
             </div>
           }
 
+          <button class="btn btn-sm pdf" type="button" data-testid="download-pdf"
+                  [disabled]="downloading()" (click)="download(inv)">
+            {{ downloading() ? 'Génération…' : 'Télécharger le PDF' }}
+          </button>
+
           @if (inv.status === 'DRAFT' && auth.isAdmin()) {
             <button class="btn btn-sm btn-danger delete" type="button" (click)="remove(inv)">
               Supprimer le brouillon
@@ -99,7 +104,8 @@ import { STATUS_LABELS, STATUS_TRANSITIONS, type Invoice, type InvoiceStatus } f
     .cols { display: grid; grid-template-columns: minmax(0,1fr) 17rem; gap: 1.25rem; align-items: start; }
     .side { padding: 1.15rem; }
     .buttons { display: grid; gap: 0.5rem; }
-    .delete { width: 100%; margin-top: 1rem; }
+    .pdf { width: 100%; margin-top: 1rem; }
+    .delete { width: 100%; margin-top: 0.5rem; }
     .totals { padding: 1rem 1rem 1.15rem; display: grid; gap: 0.4rem; }
     .row { display: flex; justify-content: space-between; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
     .row.muted { color: var(--content-muted); font-size: 0.8125rem; }
@@ -126,6 +132,7 @@ export class InvoiceDetailPage {
   readonly invoice = signal<Invoice | null>(null);
   readonly error = signal<string | null>(null);
   readonly working = signal(false);
+  readonly downloading = signal(false);
 
   readonly money = formatCents;
   readonly vatLabel = formatVatRate;
@@ -149,6 +156,37 @@ export class InvoiceDetailPage {
 
   vatEntries(invoice: Invoice): { key: string; value: number }[] {
     return Object.entries(invoice.vatByRate ?? {}).map(([key, value]) => ({ key, value }));
+  }
+
+  download(invoice: Invoice): void {
+    this.downloading.set(true);
+    this.error.set(null);
+
+    this.api.downloadPdf(invoice.id).subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${invoice.number}.pdf`;
+        link.style.display = 'none';
+        document.body.appendChild(link);
+        link.click();
+
+        // Révoquer dans la foulée annulerait le téléchargement : le navigateur
+        // n'a pas encore commencé à lire le blob quand click() rend la main.
+        // On libère au tour de boucle suivant, une fois la lecture engagée.
+        setTimeout(() => {
+          URL.revokeObjectURL(url);
+          link.remove();
+        }, 0);
+
+        this.downloading.set(false);
+      },
+      error: () => {
+        this.downloading.set(false);
+        this.error.set('Le PDF n’a pas pu être généré.');
+      },
+    });
   }
 
   move(invoice: Invoice, target: InvoiceStatus): void {

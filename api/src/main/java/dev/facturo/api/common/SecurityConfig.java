@@ -1,6 +1,7 @@
 package dev.facturo.api.common;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
+import jakarta.servlet.DispatcherType;
 import dev.facturo.api.auth.JwtProperties;
 import javax.crypto.spec.SecretKeySpec;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -40,7 +41,11 @@ public class SecurityConfig {
 				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 				.authorizeHttpRequests(
 						auth ->
-								auth.requestMatchers("/api/auth/login").permitAll()
+								// Spring redirige une erreur vers /error, qui ne correspond pas à
+								// /api/** et tomberait donc sur le denyAll final : chaque 404 ou 500
+								// ressortirait en 403, masquant la cause réelle.
+								auth.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+										.requestMatchers("/api/auth/login").permitAll()
 										// Supprimer efface définitivement : réservé aux administrateurs.
 										.requestMatchers(HttpMethod.DELETE, "/api/**").hasRole("ADMIN")
 										.requestMatchers("/api/**").authenticated()

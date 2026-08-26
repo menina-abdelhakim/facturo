@@ -49,6 +49,15 @@ export class InvoiceApi {
     return this.http.post<Invoice>('/api/invoices', body);
   }
 
+  /**
+   * Le PDF est récupéré en blob, pas via un lien direct : l'endpoint exige
+   * l'en-tête Authorization, qu'un `<a href>` n'emporterait pas. Le navigateur
+   * ne saurait alors afficher qu'un 401.
+   */
+  downloadPdf(id: number) {
+    return this.http.get(`/api/invoices/${id}/pdf`, { responseType: 'blob' });
+  }
+
   changeStatus(id: number, status: InvoiceStatus) {
     return this.http.patch<Invoice>(`/api/invoices/${id}/status`, { status });
   }
