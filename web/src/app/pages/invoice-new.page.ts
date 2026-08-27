@@ -1,10 +1,11 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ClientApi, InvoiceApi } from '../core/api.service';
 import { formatCents, formatVatRate, parseEurosToCents } from '../core/money';
 import { VAT_RATES, type Client, type InvoiceLineRequest } from '../core/models';
 import { previewTotals } from '../core/totals';
+import { ToastService } from '../shared/toast.service';
 
 interface DraftLine {
   description: string;
@@ -24,8 +25,11 @@ const inDays = (days: number) =>
   template: `
     <header class="head">
       <div>
-        <h1>Nouvelle facture</h1>
-        <p class="lead">Le numéro est attribué automatiquement à l'enregistrement.</p>
+        <h1>{{ editing() ? 'Modifier la facture' : 'Nouvelle facture' }}</h1>
+        <p class="lead">
+          @if (editing()) { Le numéro et la séquence restent inchangés. }
+          @else { Le numéro est attribué automatiquement à l'enregistrement. }
+        </p>
       </div>
       <a class="btn" routerLink="/invoices">Annuler</a>
     </header>
@@ -105,7 +109,7 @@ const inDays = (days: number) =>
 
       <div class="actions">
         <button class="btn btn-primary" type="submit" [disabled]="saving() || !clientId">
-          {{ saving() ? 'Création…' : 'Créer la facture' }}
+          {{ saving() ? 'Enregistrement…' : editing() ? 'Enregistrer' : 'Créer la facture' }}
         </button>
       </div>
     </form>
@@ -137,6 +141,12 @@ export class InvoiceNewPage {
   private readonly clientApi = inject(ClientApi);
   private readonly invoiceApi = inject(InvoiceApi);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly toasts = inject(ToastService);
+
+  /** Présent sur /invoices/:id/edit, absent sur /invoices/new. */
+  readonly id = input<string>();
+  readonly editing = signal(false);
 
   readonly clients = signal<Client[]>([]);
   readonly lines = signal<DraftLine[]>([this.emptyLine()]);
@@ -152,7 +162,36 @@ export class InvoiceNewPage {
   dueDate = inDays(30);
 
   constructor() {
-    this.clientApi.list().subscribe((clients) => this.clients.set(clients));
+    this.clientApi.list().subscribe((clients) => {
+      this.clients.set(clients);
+      // Depuis la fiche d'un client, la facture le vise déjà.
+      const preselected = this.route.snapshot.queryParamMap.get('clientId');
+      if (preselected && !this.clientId) this.clientId = Number(preselected);
+    });
+  }
+
+  ngOnInit(): void {
+    const id = this.id();
+    if (!id) return;
+
+    this.editing.set(true);
+    this.invoiceApi.get(Number(id)).subscribe({
+      next: (invoice) => {
+        this.clientId = invoice.clientId;
+        this.issueDate = invoice.issueDate;
+        this.dueDate = invoice.dueDate;
+        this.lines.set(
+          (invoice.lines ?? []).map((line) => ({
+            description: line.description,
+            quantity: Number(line.quantity),
+            // Le formulaire saisit des euros ; la conversion est refaite à l'envoi.
+            unitPrice: (line.unitPriceCents / 100).toFixed(2).replace('.', ','),
+            vatRateBp: line.vatRateBp,
+          })),
+        );
+      },
+      error: () => this.toasts.error('Facture introuvable.'),
+    });
   }
 
   preview() {
@@ -173,21 +212,26 @@ export class InvoiceNewPage {
     this.saving.set(true);
     this.error.set(null);
 
-    this.invoiceApi
-      .create({
-        clientId: this.clientId,
-        issueDate: this.issueDate,
-        dueDate: this.dueDate,
-        lines: this.toRequestLines(),
-      })
-      .subscribe({
-        next: (invoice) => void this.router.navigate(['/invoices', invoice.id]),
-        error: (err) => {
-          this.saving.set(false);
-          const problem = (err as { error?: { detail?: string } })?.error;
-          this.error.set(problem?.detail ?? 'La facture n’a pas pu être créée.');
-        },
-      });
+    const body = {
+      clientId: this.clientId,
+      issueDate: this.issueDate,
+      dueDate: this.dueDate,
+      lines: this.toRequestLines(),
+    };
+    const id = this.id();
+    const request = id ? this.invoiceApi.update(Number(id), body) : this.invoiceApi.create(body);
+
+    request.subscribe({
+      next: (invoice) => {
+        this.toasts.success(id ? 'Facture mise à jour.' : `Facture ${invoice.number} créée.`);
+        void this.router.navigate(['/invoices', invoice.id]);
+      },
+      error: (err) => {
+        this.saving.set(false);
+        const problem = (err as { error?: { detail?: string } })?.error;
+        this.error.set(problem?.detail ?? 'La facture n’a pas pu être enregistrée.');
+      },
+    });
   }
 
   private toRequestLines(): InvoiceLineRequest[] {

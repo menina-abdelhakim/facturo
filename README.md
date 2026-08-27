@@ -12,18 +12,22 @@ Spring Boot 3.5 · PostgreSQL · Flyway · Angular 20
 >
 > [Exemple de facture générée](docs/exemple-facture.pdf)
 
-![Liste des factures](docs/factures.png)
+![Tableau de bord](docs/tableau-de-bord.png)
 
 <details>
 <summary>Autres écrans</summary>
 
+**Liste des factures, filtres et recherche**
+
+![Factures](docs/factures.png)
+
+**Fiche client et historique**
+
+![Fiche client](docs/fiche-client.png)
+
 **Détail d'une facture**
 
 ![Détail](docs/detail-facture.png)
-
-**Création d'une facture**
-
-![Création](docs/nouvelle-facture.png)
 
 **Connexion**
 
@@ -61,6 +65,18 @@ TOKEN=$(curl -s -X POST http://localhost:8080/api/auth/login \
 curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/clients
 ```
 
+## Fonctionnalités
+
+- **Tableau de bord** : facturé, encaissé, en attente, en retard, taux de recouvrement,
+  histogramme des six derniers mois et liste des factures à relancer.
+- **Clients** : CRUD, fiche avec historique de facturation et encours.
+- **Factures** : création multi-lignes avec plusieurs taux de TVA, aperçu des totaux
+  pendant la saisie, cycle brouillon → envoyée → payée, édition d'un brouillon,
+  duplication, export PDF.
+- **Recherche et filtres** par statut, par client, par numéro — l'état vit dans l'URL,
+  donc une vue filtrée se partage et revient avec le bouton précédent.
+- **Rôles** : un utilisateur gère clients et factures, un administrateur peut supprimer.
+
 ## Choix techniques
 
 **Les montants sont des entiers, en centimes.** `0.1 + 0.2` ne vaut pas `0.3` en
@@ -89,6 +105,17 @@ numérotation des factures doit être séquentielle et sans trou.
 démarrer si les entités et les tables ont divergé, au lieu d'altérer silencieusement
 les tables comme le ferait `update`.
 
+**Le tableau de bord exclut brouillons et annulations du chiffre d'affaires.** Un
+brouillon n'a jamais été émis et une facture annulée ne sera jamais payée : les compter
+gonflerait un chiffre que personne n'encaissera.
+
+**« En retard » reste une propriété dérivée**, jamais un statut stocké. En faire un
+statut imposerait un traitement planifié, et une facture pourrait paraître à jour
+simplement parce que le batch n'a pas encore tourné.
+
+**Un brouillon modifié conserve son numéro.** Il est déjà consommé dans la séquence ;
+le réattribuer creuserait un trou dans une numérotation qui doit rester continue.
+
 **L'authentification passe par le resource server de Spring Security**, pas par un
 filtre JWT écrit à la main. Le décodage du jeton, la vérification de signature,
 l'expiration et la tolérance d'horloge sont alors gérés par le framework — quatre
@@ -106,7 +133,7 @@ accepterait du code que PostgreSQL refuse.
 ## Tests
 
 ```bash
-cd api && ./mvnw test        # 39 tests
+cd api && ./mvnw test        # 56 tests
 cd web && npm run build      # vérifie que le front compile
 ```
 
@@ -123,7 +150,7 @@ ligne.
 Aucun service PostgreSQL n'est déclaré dans le workflow : Testcontainers démarre le
 sien et le détruit avec le test.
 
-39 tests : 12 unitaires sur le calcul de TVA, 27 d'intégration sur un PostgreSQL réel
+56 tests : 12 unitaires sur le calcul de TVA, 44 d'intégration sur un PostgreSQL réel
 lancé par Testcontainers. Les tests d'intégration s'authentifient avec un vrai jeton
 obtenu via `/api/auth/login` : toute la chaîne est exercée, pas seulement les
 contrôleurs.

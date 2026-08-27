@@ -86,3 +86,36 @@ export const VAT_RATES = [
   { bp: 210, label: '2,1 % — taux particulier' },
   { bp: 0, label: '0 % — exonéré' },
 ];
+
+export interface MonthlyRevenue {
+  month: string;
+  invoicedCents: number;
+  paidCents: number;
+}
+
+export interface OverdueInvoice {
+  id: number;
+  number: string;
+  clientName: string;
+  dueDate: string;
+  amountCents: number;
+  daysLate: number;
+}
+
+export interface DashboardSummary {
+  invoicedCents: number;
+  paidCents: number;
+  outstandingCents: number;
+  overdueCents: number;
+  overdueCount: number;
+  countByStatus: Record<InvoiceStatus, number>;
+  clientCount: number;
+  monthlyRevenue: MonthlyRevenue[];
+  overdueInvoices: OverdueInvoice[];
+}
+
+export interface InvoiceFilters {
+  status?: InvoiceStatus;
+  clientId?: number;
+  q?: string;
+}

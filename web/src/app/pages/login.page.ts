@@ -84,7 +84,8 @@ export class LoginPage {
 
     this.auth.login(this.email, this.password).subscribe({
       next: () => {
-        const redirect = this.route.snapshot.queryParamMap.get('redirect') ?? '/invoices';
+        // Par défaut le tableau de bord : c'est la vue qui répond à « où j'en suis ».
+        const redirect = this.route.snapshot.queryParamMap.get('redirect') ?? '/';
         void this.router.navigateByUrl(redirect);
       },
       error: () => {

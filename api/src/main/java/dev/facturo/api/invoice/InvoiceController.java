@@ -19,8 +19,11 @@ public class InvoiceController {
 	private final InvoicePdfService pdfService;
 
 	@GetMapping
-	public List<InvoiceDtos.Response> list() {
-		return service.findAll();
+	public List<InvoiceDtos.Response> list(
+			@RequestParam(required = false) InvoiceStatus status,
+			@RequestParam(required = false) Long clientId,
+			@RequestParam(required = false) String q) {
+		return service.findAll(status, clientId, q);
 	}
 
 	@GetMapping("/{id}")
@@ -49,6 +52,18 @@ public class InvoiceController {
 						HttpHeaders.CONTENT_DISPOSITION,
 						ContentDisposition.attachment().filename("facture-" + id + ".pdf").build().toString())
 				.body(document);
+	}
+
+	@PutMapping("/{id}")
+	public InvoiceDtos.Response update(
+			@PathVariable Long id, @Valid @RequestBody InvoiceDtos.CreateRequest request) {
+		return service.update(id, request);
+	}
+
+	@PostMapping("/{id}/duplicate")
+	public ResponseEntity<InvoiceDtos.Response> duplicate(@PathVariable Long id) {
+		InvoiceDtos.Response created = service.duplicate(id);
+		return ResponseEntity.created(URI.create("/api/invoices/" + created.id())).body(created);
 	}
 
 	@PatchMapping("/{id}/status")

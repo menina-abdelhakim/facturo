@@ -1,7 +1,9 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { ClientApi } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
+import { ToastService } from '../shared/toast.service';
 import type { Client, ClientRequest } from '../core/models';
 
 const EMPTY: ClientRequest = {
@@ -10,7 +12,7 @@ const EMPTY: ClientRequest = {
 
 @Component({
   selector: 'app-client-list',
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   template: `
     <header class="head">
       <div>
@@ -79,7 +81,7 @@ const EMPTY: ClientRequest = {
           <tbody>
             @for (client of clients(); track client.id) {
               <tr>
-                <td>{{ client.name }}</td>
+                <td><a [routerLink]="['/clients', client.id]" class="name">{{ client.name }}</a></td>
                 <td>{{ client.email ?? '—' }}</td>
                 <td>{{ client.city ?? '—' }}</td>
                 <td><code>{{ client.siret ?? '—' }}</code></td>
@@ -106,6 +108,8 @@ const EMPTY: ClientRequest = {
     .actions { display: flex; gap: 0.6rem; padding-top: 0.5rem; border-top: 1px solid var(--border); margin-top: 0.5rem; padding-top: 1.25rem; }
     em { color: var(--danger); font-style: normal; }
     code { font-size: 0.8125rem; color: var(--content-muted); }
+    .name { color: var(--accent); text-decoration: none; font-weight: 500; }
+    .name:hover { text-decoration: underline; }
     td.num button + button { margin-left: 0.4rem; }
     .alert { margin-bottom: 1rem; }
     @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } }
@@ -114,6 +118,7 @@ const EMPTY: ClientRequest = {
 export class ClientListPage {
   private readonly api = inject(ClientApi);
   readonly auth = inject(AuthService);
+  private readonly toasts = inject(ToastService);
 
   readonly clients = signal<Client[]>([]);
   readonly loading = signal(true);
@@ -157,6 +162,7 @@ export class ClientListPage {
       next: () => {
         this.saving.set(false);
         this.editing.set(false);
+        this.toasts.success(id ? 'Client mis à jour.' : 'Client créé.');
         this.reload();
       },
       error: (err) => {
@@ -169,7 +175,10 @@ export class ClientListPage {
   remove(client: Client): void {
     this.error.set(null);
     this.api.remove(client.id).subscribe({
-      next: () => this.reload(),
+      next: () => {
+        this.toasts.success('Client supprimé.');
+        this.reload();
+      },
       // Le serveur refuse de supprimer un client facturé : on affiche sa raison.
       error: (err) => this.error.set(this.readError(err, 'Suppression impossible.')),
     });

@@ -1,8 +1,9 @@
 import { Component, inject, input, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { InvoiceApi } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
 import { formatCents, formatDate, formatVatRate } from '../core/money';
+import { ToastService } from '../shared/toast.service';
 import { STATUS_LABELS, STATUS_TRANSITIONS, type Invoice, type InvoiceStatus } from '../core/models';
 
 @Component({
@@ -18,7 +19,9 @@ import { STATUS_LABELS, STATUS_TRANSITIONS, type Invoice, type InvoiceStatus } f
         <div>
           <div class="tags">
             <code>{{ inv.number }}</code>
-            <span class="badge" [class]="'st-' + inv.status">{{ statusLabel(inv.status) }}</span>
+            <span class="badge" data-testid="status-badge" [class]="'st-' + inv.status">
+              {{ statusLabel(inv.status) }}
+            </span>
             @if (inv.late) { <span class="badge late">En retard</span> }
           </div>
           <h1>{{ inv.clientName }}</h1>
@@ -77,6 +80,17 @@ import { STATUS_LABELS, STATUS_TRANSITIONS, type Invoice, type InvoiceStatus } f
             </div>
           }
 
+          @if (inv.status === 'DRAFT') {
+            <a class="btn btn-sm edit" [routerLink]="['/invoices', inv.id, 'edit']" data-testid="edit-invoice">
+              Modifier
+            </a>
+          }
+
+          <button class="btn btn-sm dup" type="button" data-testid="duplicate-invoice"
+                  [disabled]="working()" (click)="duplicate(inv)">
+            Dupliquer
+          </button>
+
           <button class="btn btn-sm pdf" type="button" data-testid="download-pdf"
                   [disabled]="downloading()" (click)="download(inv)">
             {{ downloading() ? 'Génération…' : 'Télécharger le PDF' }}
@@ -104,7 +118,8 @@ import { STATUS_LABELS, STATUS_TRANSITIONS, type Invoice, type InvoiceStatus } f
     .cols { display: grid; grid-template-columns: minmax(0,1fr) 17rem; gap: 1.25rem; align-items: start; }
     .side { padding: 1.15rem; }
     .buttons { display: grid; gap: 0.5rem; }
-    .pdf { width: 100%; margin-top: 1rem; }
+    .edit, .dup { width: 100%; margin-top: 0.5rem; }
+    .pdf { width: 100%; margin-top: 0.5rem; }
     .delete { width: 100%; margin-top: 0.5rem; }
     .totals { padding: 1rem 1rem 1.15rem; display: grid; gap: 0.4rem; }
     .row { display: flex; justify-content: space-between; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
@@ -124,7 +139,9 @@ import { STATUS_LABELS, STATUS_TRANSITIONS, type Invoice, type InvoiceStatus } f
 export class InvoiceDetailPage {
   private readonly api = inject(InvoiceApi);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   readonly auth = inject(AuthService);
+  private readonly toasts = inject(ToastService);
 
   /** Lié depuis la route grâce à withComponentInputBinding(). */
   readonly id = input.required<string>();
@@ -138,8 +155,17 @@ export class InvoiceDetailPage {
   readonly vatLabel = formatVatRate;
   readonly date = formatDate;
 
-  ngOnInit(): void {
-    this.load();
+  constructor() {
+    /*
+     * S'abonner au paramètre plutôt que de charger dans ngOnInit : quand on
+     * passe d'une facture à une autre, Angular réutilise le composant et
+     * ngOnInit ne se rejoue pas. L'écran resterait sur la facture précédente —
+     * ce que fait précisément la duplication, qui redirige vers la copie.
+     */
+    this.route.paramMap.subscribe((params) => {
+      const id = Number(params.get('id'));
+      if (Number.isFinite(id)) this.load(id);
+    });
   }
 
   statusLabel(status: InvoiceStatus): string {
@@ -156,6 +182,22 @@ export class InvoiceDetailPage {
 
   vatEntries(invoice: Invoice): { key: string; value: number }[] {
     return Object.entries(invoice.vatByRate ?? {}).map(([key, value]) => ({ key, value }));
+  }
+
+  /** Refacturer les mêmes conditions est le geste le plus courant. */
+  duplicate(invoice: Invoice): void {
+    this.working.set(true);
+    this.api.duplicate(invoice.id).subscribe({
+      next: (copy) => {
+        this.working.set(false);
+        this.toasts.success(`Brouillon ${copy.number} créé.`);
+        void this.router.navigate(['/invoices', copy.id]);
+      },
+      error: (err) => {
+        this.working.set(false);
+        this.toasts.error(this.readError(err, 'Duplication impossible.'));
+      },
+    });
   }
 
   download(invoice: Invoice): void {
@@ -197,6 +239,7 @@ export class InvoiceDetailPage {
       next: (updated) => {
         this.invoice.set(updated);
         this.working.set(false);
+        this.toasts.success(`Facture marquée « ${STATUS_LABELS[target]} ».`);
       },
       error: (err) => {
         this.working.set(false);
@@ -212,8 +255,9 @@ export class InvoiceDetailPage {
     });
   }
 
-  private load(): void {
-    this.api.get(Number(this.id())).subscribe({
+  private load(id: number): void {
+    this.error.set(null);
+    this.api.get(id).subscribe({
       next: (invoice) => this.invoice.set(invoice),
       error: () => this.error.set('Facture introuvable.'),
     });

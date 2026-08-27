@@ -1,10 +1,11 @@
 import { Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../core/auth.service';
+import { ToastsComponent } from '../shared/toasts.component';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, ToastsComponent],
   template: `
     <div class="layout">
       <aside>
@@ -14,6 +15,9 @@ import { AuthService } from '../core/auth.service';
         </a>
 
         <nav>
+          <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+            Tableau de bord
+          </a>
           <a routerLink="/invoices" routerLinkActive="active">Factures</a>
           <a routerLink="/clients" routerLinkActive="active">Clients</a>
         </nav>
@@ -29,6 +33,13 @@ import { AuthService } from '../core/auth.service';
 
       <main><router-outlet /></main>
     </div>
+
+    <!--
+      Hors de .layout : à l'intérieur, l'hôte du composant devient un troisième
+      élément de la grille et ouvre une deuxième ligne, ce qui empêche la barre
+      latérale de s'étendre sur toute la hauteur.
+    -->
+    <app-toasts />
   `,
   styles: `
     .layout { display: grid; grid-template-columns: 15rem 1fr; min-height: 100vh; }

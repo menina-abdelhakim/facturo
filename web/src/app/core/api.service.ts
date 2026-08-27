@@ -1,9 +1,11 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type {
   Client,
   ClientRequest,
+  DashboardSummary,
   Invoice,
+  InvoiceFilters,
   InvoiceRequest,
   InvoiceStatus,
 } from './models';
@@ -37,8 +39,14 @@ export class ClientApi {
 export class InvoiceApi {
   private readonly http = inject(HttpClient);
 
-  list() {
-    return this.http.get<Invoice[]>('/api/invoices');
+  /** Les critères absents ne sont pas envoyés : le serveur les neutralise. */
+  list(filters: InvoiceFilters = {}) {
+    let params = new HttpParams();
+    if (filters.status) params = params.set('status', filters.status);
+    if (filters.clientId) params = params.set('clientId', filters.clientId);
+    if (filters.q?.trim()) params = params.set('q', filters.q.trim());
+
+    return this.http.get<Invoice[]>('/api/invoices', { params });
   }
 
   get(id: number) {
@@ -47,6 +55,14 @@ export class InvoiceApi {
 
   create(body: InvoiceRequest) {
     return this.http.post<Invoice>('/api/invoices', body);
+  }
+
+  update(id: number, body: InvoiceRequest) {
+    return this.http.put<Invoice>(`/api/invoices/${id}`, body);
+  }
+
+  duplicate(id: number) {
+    return this.http.post<Invoice>(`/api/invoices/${id}/duplicate`, {});
   }
 
   /**
@@ -64,5 +80,14 @@ export class InvoiceApi {
 
   remove(id: number) {
     return this.http.delete<void>(`/api/invoices/${id}`);
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class DashboardApi {
+  private readonly http = inject(HttpClient);
+
+  summary() {
+    return this.http.get<DashboardSummary>('/api/dashboard');
   }
 }
