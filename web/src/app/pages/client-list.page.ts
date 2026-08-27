@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ClientApi } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
+import { SkeletonRowsComponent } from '../shared/skeleton.component';
 import { ToastService } from '../shared/toast.service';
 import type { Client, ClientRequest } from '../core/models';
 
@@ -12,7 +13,7 @@ const EMPTY: ClientRequest = {
 
 @Component({
   selector: 'app-client-list',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, SkeletonRowsComponent],
   template: `
     <header class="head">
       <div>
@@ -70,7 +71,11 @@ const EMPTY: ClientRequest = {
       </form>
     }
 
-    @if (clients().length === 0 && !loading()) {
+    @if (loading()) {
+      <!-- Squelette plutôt qu'un tableau vide : un tableau sans ligne se lit
+           comme « aucun client », alors que la réponse n'est pas encore arrivée. -->
+      <div class="card"><app-skeleton-rows [count]="4" /></div>
+    } @else if (clients().length === 0) {
       <p class="empty">Aucun client. Créez-en un pour pouvoir facturer.</p>
     } @else {
       <div class="card">

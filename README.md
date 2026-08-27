@@ -50,6 +50,16 @@ développement, donc aucun préflight CORS.
 
 L'API écoute sur http://localhost:8080. Flyway applique les migrations au démarrage.
 
+### Données de démonstration
+
+La migration `V3` installe un jeu présentable : 5 clients, 11 factures réparties sur six
+mois, dont 5 payées, 3 impayées échues, une envoyée non échue, un brouillon et une
+annulation. Une facture mélange deux taux de TVA (20 % et 5,5 %).
+
+Les dates sont calculées à partir de `CURRENT_DATE`, jamais figées : sinon la
+démonstration vieillirait, l'histogramme se viderait mois après mois et les retards
+deviendraient absurdes au bout d'un an.
+
 ### Comptes de démonstration
 
 | Email | Rôle | Mot de passe |
