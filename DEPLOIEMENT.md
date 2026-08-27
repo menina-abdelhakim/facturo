@@ -37,6 +37,15 @@ Variables d'environnement :
 | `DATABASE_USER` | utilisateur Neon |
 | `DATABASE_PASSWORD` | mot de passe Neon |
 | `JWT_SECRET` | `openssl rand -base64 33` — un secret neuf |
+| `FACTURO_CORS_ALLOWED_ORIGINS` | l'URL de votre front Vercel, par ex. `https://facturo-gilt.vercel.app` |
+
+**Pourquoi cette dernière variable est nécessaire malgré la réécriture.** Le navigateur
+considère bien l'appel comme same-origin — il ne fait aucun préflight. Mais Vercel
+transmet l'en-tête `Origin` à Railway, et Spring Security compare cette origine à sa
+liste d'autorisations. Sans la variable, la liste vaut `http://localhost:4200` et
+l'API répond **403** à tout appel venant du navigateur, alors qu'un `curl` (qui
+n'envoie pas d'`Origin`) passe sans problème. C'est un écart déroutant si l'on ne teste
+qu'en ligne de commande.
 
 **Ne définissez pas `SERVER_PORT`.** L'application lit `PORT`, que Railway, Render et
 Fly imposent d'eux-mêmes. Par liaison relâchée, Spring traite `SERVER_PORT` comme la
