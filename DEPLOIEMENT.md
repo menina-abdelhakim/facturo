@@ -47,14 +47,10 @@ Notez l'URL publique obtenue, par exemple `https://facturo-api.up.railway.app`.
 
 ## 3. Front — Vercel
 
-Avant de déployer, ouvrez `web/vercel.json` et remplacez l'hôte de la réécriture par
-l'URL de votre API :
+La réécriture pointe déjà sur l'API déployée (`https://facturo.up.railway.app`).
+Si vous changez d'hébergeur, c'est la seule ligne à modifier dans `web/vercel.json`.
 
-```json
-"destination": "https://facturo-api.up.railway.app/api/:path*"
-```
-
-Puis importez le dépôt sur Vercel en pointant la racine sur `web/`. Vercel reconnaît
+Importez le dépôt sur Vercel en pointant la racine sur `web/`. Vercel reconnaît
 Angular et publie `dist/web/browser`.
 
 ## 4. Vérification
