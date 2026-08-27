@@ -7,10 +7,13 @@ Spring Boot 3.5 · PostgreSQL · Flyway · Angular 20
 
 ![CI](https://github.com/menina-abdelhakim/facturo/actions/workflows/ci.yml/badge.svg)
 
-> **État :** API, interface et export PDF fonctionnels de bout en bout.
-> Restent la CI et la mise en ligne.
->
-> [Exemple de facture générée](docs/exemple-facture.pdf)
+### ▶︎ [Démo en ligne](https://facturo-gilt.vercel.app) — `admin@facturo.dev` / `demo1234`
+
+[Exemple de facture PDF générée par l'application](docs/exemple-facture.pdf)
+
+> L'API tourne sur une offre gratuite qui met le conteneur en veille. Le premier
+> chargement peut demander 20 à 30 secondes, le temps que la JVM redémarre ; les
+> suivants sont immédiats.
 
 ![Tableau de bord](docs/tableau-de-bord.png)
 
@@ -232,14 +235,38 @@ n'afficherait qu'un 401.
 
 ```
 client ──< invoice ──< invoice_line
-app_user                invoice_sequence   (compteur annuel)
+app_user                invoice_sequence   (compteur annuel, sans trou)
 ```
 
-## Reste à faire
+| Table | Rôle |
+|---|---|
+| `client` | Destinataires des factures |
+| `invoice` | En-tête, statut, totaux **figés** à l'émission |
+| `invoice_line` | Lignes de prestation, quantité, prix unitaire, taux de TVA |
+| `invoice_sequence` | Compteur annuel verrouillé, garantit une numérotation continue |
+| `app_user` | Comptes et rôles |
 
-- [x] API REST : clients, factures, lignes
-- [x] Authentification JWT, rôles ADMIN / USER
-- [ ] Cycle de vie : brouillon → envoyée → payée, détection des retards
-- [x] Export PDF
-- [x] Front Angular
-- [x] CI GitHub Actions
+Quatre migrations Flyway : schéma, comptes, puis le jeu de démonstration.
+
+## Architecture
+
+```
+facturo/
+├── api/     Spring Boot 3.5 · PostgreSQL · Flyway · JWT · openhtmltopdf
+├── web/     Angular 20 · composants standalone · signals
+└── docker-compose.yml
+```
+
+**Déploiement :** base sur Neon, API conteneurisée sur Railway, front sur Vercel.
+L'interface appelle des URL relatives (`/api/...`) et Vercel les réécrit vers l'API :
+le navigateur ne voit qu'une seule origine, donc aucun préflight CORS et aucune URL
+d'API figée dans le bundle. Changer d'hébergeur ne demande qu'une ligne.
+
+Les étapes détaillées sont dans [DEPLOIEMENT.md](DEPLOIEMENT.md).
+
+## Pistes suivantes
+
+- Devis convertibles en facture
+- Relance par email des factures échues
+- Export comptable (FEC) et récapitulatif de TVA par période
+- Pagination de la liste des factures — inutile à cette échelle, nécessaire à 10 000
